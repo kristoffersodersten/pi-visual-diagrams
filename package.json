@@ -1,0 +1,54 @@
+{
+  "name": "pi-visual-diagrams",
+  "version": "1.0.0",
+  "description": "Generate ASCII and Markdown diagrams directly in pi conversations",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "pi",
+    "extension",
+    "diagrams",
+    "ascii",
+    "visualization",
+    "charts",
+    "flowcharts"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/pi-visual-diagrams"
+  },
+  "homepage": "https://github.com/yourusername/pi-visual-diagrams#readme",
+  "bugs": {
+    "url": "https://github.com/yourusername/pi-visual-diagrams/issues"
+  },
+  "peerDependencies": {
+    "@mariozechner/pi-coding-agent": ">=0.60.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "pi-extension": {
+    "name": "Visual Diagrams",
+    "description": "ASCII/Markdown diagram generator for pi",
+    "author": "Community",
+    "version": "1.0.0",
+    "tags": ["visualization", "diagrams", "charts", "ascii"],
+    "icon": "📊"
+  }
+}
