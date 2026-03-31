@@ -1,9 +1,9 @@
 {
   "name": "pi-visual-diagrams",
   "version": "1.0.0",
-  "description": "Generate ASCII and Markdown diagrams directly in pi conversations",
+  "description": "Generate D2 diagrams directly in pi conversations",
   "type": "module",
-  "main": "src/index.js",
+  "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
     "dist/",
@@ -13,16 +13,19 @@
   ],
   "scripts": {
     "build": "tsc",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "dev": "tsc --watch"
   },
   "keywords": [
     "pi",
     "extension",
     "diagrams",
-    "ascii",
+    "d2",
     "visualization",
-    "charts",
-    "flowcharts"
+    "flowcharts",
+    "sequence-diagrams",
+    "class-diagrams",
+    "mindmap"
   ],
   "author": "Your Name",
   "license": "MIT",
@@ -45,10 +48,10 @@
   },
   "pi-extension": {
     "name": "Visual Diagrams",
-    "description": "ASCII/Markdown diagram generator for pi",
+    "description": "D2 diagram generator for pi - create flowcharts, sequence diagrams, class diagrams, and mindmaps",
     "author": "Community",
     "version": "1.0.0",
-    "tags": ["visualization", "diagrams", "charts", "ascii"],
+    "tags": ["visualization", "diagrams", "d2", "flowcharts", "sequence"],
     "icon": "📊"
   }
 }
