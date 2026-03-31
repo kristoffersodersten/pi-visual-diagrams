@@ -3,6 +3,8 @@
  * Generates D2 syntax for sequence diagrams
  */
 
+import { normalizeWhitespace, quoteD2String, splitOnFirst, toD2Identifier } from './shared.js';
+
 export interface SequenceMessage {
   from: string;
   to: string;
@@ -16,16 +18,44 @@ export interface SequenceMessage {
  * @returns D2 syntax string
  */
 export function generateSequence(messages: SequenceMessage[]): string {
-  if (!messages || messages.length === 0) {
+  const validMessages = messages
+    .map((message) => ({
+      ...message,
+      from: normalizeWhitespace(message.from),
+      to: normalizeWhitespace(message.to),
+      message: normalizeWhitespace(message.message),
+    }))
+    .filter((message) => message.from && message.to && message.message);
+
+  if (validMessages.length === 0) {
     return '// No messages provided';
   }
 
-  return messages
-    .map((msg) => {
-      const arrow = msg.response ? '-->' : '->';
-      return `${msg.from.trim()} ${arrow} ${msg.to.trim()}: ${msg.message.trim()}`;
-    })
-    .join('\n');
+  const participants = Array.from(
+    new Set(validMessages.flatMap((message) => [message.from, message.to]))
+  ).map((participant, index) => toD2Identifier(participant, 'actor', index));
+  const participantsByLabel = new Map(participants.map((participant) => [participant.label, participant]));
+  const lines: string[] = [];
+
+  for (const participant of participants) {
+    lines.push(`${participant.id}: ${quoteD2String(participant.label)}`);
+  }
+
+  lines.push('');
+
+  for (const msg of validMessages) {
+    const from = participantsByLabel.get(msg.from);
+    const to = participantsByLabel.get(msg.to);
+
+    if (!from || !to) {
+      continue;
+    }
+
+    const arrow = msg.response ? '-->' : '->';
+    lines.push(`${from.id} ${arrow} ${to.id}: ${quoteD2String(msg.message)}`);
+  }
+
+  return lines.join('\n');
 }
 
 /**
@@ -38,40 +68,53 @@ export function parseSequenceInput(input: string): SequenceMessage[] {
     return [];
   }
 
-  return input.split(',').map((item) => {
-    const trimmed = item.trim();
+  const items = input
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
 
-    // Try format: "From->To:Message"
-    if (trimmed.includes('->')) {
-      const [participants, message] = trimmed.split(':');
-      const [from, to] = participants.split('->');
+  return items.map((trimmed, index) => {
+    const nextItem = items[index + 1];
+
+    if (trimmed.includes('-->')) {
+      const [participants, message] = splitOnFirst(trimmed, ':');
+      const [from, to] = participants.split('-->').map((part) => normalizeWhitespace(part));
       return {
-        from: from?.trim() || 'Actor1',
-        to: to?.trim() || 'Actor2',
-        message: message?.trim() || 'Message',
+        from: from || 'Actor 1',
+        to: to || 'Actor 2',
+        message: normalizeWhitespace(message || 'Message'),
+        response: true,
       };
     }
 
-    // Try format: "From:To:Message"
-    const parts = trimmed.split(':');
+    if (trimmed.includes('->')) {
+      const [participants, message] = splitOnFirst(trimmed, ':');
+      const [from, to] = participants.split('->').map((part) => normalizeWhitespace(part));
+      return {
+        from: from || 'Actor 1',
+        to: to || 'Actor 2',
+        message: normalizeWhitespace(message || 'Message'),
+      };
+    }
+
+    const parts = trimmed.split(':').map((part) => normalizeWhitespace(part));
     if (parts.length >= 3) {
       return {
-        from: parts[0].trim(),
-        to: parts[1].trim(),
-        message: parts.slice(2).join(':').trim(),
+        from: parts[0],
+        to: parts[1],
+        message: normalizeWhitespace(parts.slice(2).join(':')),
       };
     }
 
-    // Try format: "From:Message" (assumes sequential actors)
     if (parts.length === 2) {
+      const nextActor = nextItem ? normalizeWhitespace(splitOnFirst(nextItem, ':')[0]) : parts[0];
       return {
-        from: 'Actor1',
-        to: 'Actor2',
-        message: parts[1].trim(),
+        from: parts[0] || 'Actor 1',
+        to: nextActor || parts[0] || 'Actor 1',
+        message: parts[1] || 'Message',
       };
     }
 
-    // Default: single actor self-message
     return {
       from: 'Actor',
       to: 'Actor',
@@ -93,27 +136,5 @@ export function generateSequenceFromInput(input: string): string {
     return '// No messages provided';
   }
 
-  // Extract unique actors in order
-  const actors: string[] = [];
-  for (let i = 0; i < messages.length; i++) {
-    const msg = messages[i];
-    if (!actors.includes(msg.from)) {
-      actors.push(msg.from);
-    }
-    if (!actors.includes(msg.to) && msg.to !== msg.from) {
-      actors.push(msg.to);
-    }
-  }
-
-  // Build D2 with proper actor ordering
-  const lines: string[] = [];
-
-  // Add actors (D2 auto-creates them from messages, but this ensures ordering)
-  lines.push(...actors.map((actor) => `${actor}:`));
-  lines.push('');
-
-  // Add messages
-  lines.push(generateSequence(messages));
-
-  return lines.join('\n');
+  return generateSequence(messages);
 }

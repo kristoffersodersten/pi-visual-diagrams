@@ -3,6 +3,8 @@
  * Generates D2 syntax for class diagrams
  */
 
+import { normalizeWhitespace, quoteD2String, splitOnFirst, toD2Identifier } from './shared.js';
+
 export interface ClassField {
   name: string;
   type?: string;
@@ -21,11 +23,15 @@ export interface ClassDefinition {
  * @returns D2 syntax string
  */
 export function generateClass(classes: ClassDefinition[]): string {
-  if (!classes || classes.length === 0) {
+  const validClasses = classes.filter((cls) => normalizeWhitespace(cls.name).length > 0);
+
+  if (validClasses.length === 0) {
     return '// No classes provided';
   }
 
-  return classes.map((cls) => generateClassDefinition(cls)).join('\n\n');
+  return validClasses
+    .map((cls, index) => generateClassDefinition(cls, index))
+    .join('\n\n');
 }
 
 /**
@@ -33,29 +39,35 @@ export function generateClass(classes: ClassDefinition[]): string {
  * @param cls - Class definition
  * @returns D2 syntax for the class
  */
-function generateClassDefinition(cls: ClassDefinition): string {
+function generateClassDefinition(cls: ClassDefinition, index: number): string {
   const lines: string[] = [];
+  const classRef = toD2Identifier(cls.name, 'class', index);
 
-  lines.push(`class ${cls.name} {`);
+  lines.push(`${classRef.id}: ${quoteD2String(classRef.label)}`);
+  lines.push(`${classRef.id}.shape: class`);
+  lines.push(`${classRef.id}: |md`);
 
-  // Add fields
   for (const field of cls.fields) {
     const visibility = getVisibilitySymbol(field.visibility);
-    const type = field.type ? `: ${field.type}` : '';
-    lines.push(`  ${visibility}${field.name}${type}`);
-  }
-
-  // Add separator if we have methods
-  if (cls.methods && cls.methods.length > 0) {
-    lines.push('  ---');
-    // Add methods
-    for (const method of cls.methods) {
-      const visibility = getVisibilitySymbol(method.visibility);
-      lines.push(`  ${visibility}${method.name}()`);
+    const name = normalizeWhitespace(field.name);
+    const type = field.type ? `: ${normalizeWhitespace(field.type)}` : '';
+    if (name) {
+      lines.push(`  ${visibility}${name}${type}`);
     }
   }
 
-  lines.push('}');
+  if (cls.methods && cls.methods.length > 0) {
+    lines.push('  ---');
+    for (const method of cls.methods) {
+      const visibility = getVisibilitySymbol(method.visibility);
+      const name = normalizeWhitespace(method.name);
+      if (name) {
+        lines.push(`  ${visibility}${name}()`);
+      }
+    }
+  }
+
+  lines.push('|');
 
   return lines.join('\n');
 }
@@ -87,27 +99,32 @@ export function parseClassInput(input: string): ClassDefinition[] {
     return [];
   }
 
-  return input.split('|').map((classDef) => {
-    const [namePart, fieldsPart] = classDef.trim().split(':');
-    const name = namePart.trim();
+  return input
+    .split('|')
+    .map((classDef) => classDef.trim())
+    .filter((classDef) => classDef.length > 0)
+    .map((classDef) => {
+      const [namePart, fieldsPart] = splitOnFirst(classDef, ':');
+      const name = normalizeWhitespace(namePart);
 
-    if (!fieldsPart) {
-      return { name, fields: [] };
-    }
+      if (!fieldsPart) {
+        return { name, fields: [] };
+      }
 
-    const fields = fieldsPart
-      .split(',')
-      .filter((f) => f.trim().length > 0)
-      .map((field) => {
-        const [fieldName, fieldType] = field.trim().split(':');
-        return {
-          name: fieldName.trim(),
-          type: fieldType?.trim() || 'any',
-        };
-      });
+      const fields = fieldsPart
+        .split(',')
+        .map((field) => field.trim())
+        .filter((field) => field.length > 0)
+        .map((field) => {
+          const [fieldName, fieldType] = splitOnFirst(field, ':');
+          return {
+            name: normalizeWhitespace(fieldName),
+            type: fieldType ? normalizeWhitespace(fieldType) : 'any',
+          };
+        });
 
-    return { name, fields };
-  });
+      return { name, fields };
+    });
 }
 
 /**

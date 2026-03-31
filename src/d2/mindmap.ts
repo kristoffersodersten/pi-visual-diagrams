@@ -3,6 +3,8 @@
  * Generates D2 syntax for mind maps and tree structures
  */
 
+import { quoteD2String, toD2Identifier } from './shared.js';
+
 export interface TreeNode {
   name: string;
   children?: TreeNode[];
@@ -19,7 +21,7 @@ export function generateMindmap(root: TreeNode): string {
   }
 
   const lines: string[] = [];
-  generateNode(root, lines, 0);
+  generateNode(root, lines, [], 0);
   return lines.join('\n');
 }
 
@@ -29,30 +31,37 @@ export function generateMindmap(root: TreeNode): string {
  * @param lines - Output lines accumulator
  * @param depth - Current depth level
  */
-function generateNode(node: TreeNode, lines: string[], depth: number): void {
+function generateNode(
+  node: TreeNode,
+  lines: string[],
+  path: number[],
+  depth: number
+): void {
   const indent = '  '.repeat(depth);
+  const ref = toD2Identifier(node.name, 'node', path[path.length - 1] ?? 0);
+  const id = path.length === 0 ? ref.id : `${path.map((value) => value + 1).join('_')}_${ref.id}`;
 
   if (depth === 0) {
-    // Root node
     if (node.children && node.children.length > 0) {
-      lines.push(`${node.name} -> {`);
-      for (const child of node.children) {
-        generateNode(child, lines, depth + 1);
+      lines.push(`${id}: ${quoteD2String(ref.label)}`);
+      lines.push(`${id} -> {`);
+      for (const [index, child] of node.children.entries()) {
+        generateNode(child, lines, [index], depth + 1);
       }
       lines.push('}');
     } else {
-      lines.push(node.name);
+      lines.push(`${id}: ${quoteD2String(ref.label)}`);
     }
   } else {
-    // Child nodes
     if (node.children && node.children.length > 0) {
-      lines.push(`${indent}${node.name} -> {`);
-      for (const child of node.children) {
-        generateNode(child, lines, depth + 1);
+      lines.push(`${indent}${id}: ${quoteD2String(ref.label)}`);
+      lines.push(`${indent}${id} -> {`);
+      for (const [index, child] of node.children.entries()) {
+        generateNode(child, lines, [...path, index], depth + 1);
       }
       lines.push(`${indent}}`);
     } else {
-      lines.push(`${indent}${node.name}`);
+      lines.push(`${indent}${id}: ${quoteD2String(ref.label)}`);
     }
   }
 }

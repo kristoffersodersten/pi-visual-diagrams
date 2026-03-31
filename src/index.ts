@@ -9,6 +9,7 @@
  * - @visual_mindmap: Create mind maps/tree structures
  */
 
+import type { ExtensionAPI, ExtensionCommandContext } from '@mariozechner/pi-coding-agent';
 import {
   generateFlowchart,
   generateFlowchartWithShapes,
@@ -26,83 +27,68 @@ import {
   generateMindmapFromInput,
 } from './d2/mindmap.js';
 
-interface PiContext {
-  ui: {
-    notify: (message: string, type?: string) => void;
-  };
-}
+export default function visualDiagrams(pi: ExtensionAPI) {
+  console.info('[pi-visual-diagrams] extension loaded');
 
-interface PiAPI {
-  registerCommand: (
-    name: string,
-    config: {
-      description: string;
-      handler: (args: string, ctx: PiContext) => Promise<void>;
-    }
-  ) => void;
-  on: (event: string, handler: (...args: unknown[]) => void) => void;
-}
-
-export default function (pi: PiAPI) {
-  console.log('📊 Visual Diagrams (D2) extension loaded');
-
-  // Register: Flowchart
   pi.registerCommand('flowchart', {
     description: 'Create D2 flowchart from comma-separated steps',
-    handler: async (args: string, ctx: PiContext) => {
-      const steps = args.split(',').map((s) => s.trim());
-      const d2Code = generateFlowchart(steps);
-      const output = wrapInCodeBlock(d2Code, 'd2');
-      ctx.ui.notify(output, 'info');
-    },
+    handler: (args, ctx) =>
+      Promise.resolve(
+        handleDiagramCommand(args, ctx, () => {
+          const steps = args.split(',').map((step) => step.trim());
+          return generateFlowchart(steps);
+        })
+      ),
   });
 
-  // Register: Sequence Diagram
   pi.registerCommand('sequence', {
     description: 'Create D2 sequence diagram (format: "Actor:Message,Actor2:Message2")',
-    handler: async (args: string, ctx: PiContext) => {
-      const d2Code = generateSequenceFromInput(args);
-      const output = wrapInCodeBlock(d2Code, 'd2');
-      ctx.ui.notify(output, 'info');
-    },
+    handler: (args, ctx) =>
+      Promise.resolve(handleDiagramCommand(args, ctx, () => generateSequenceFromInput(args))),
   });
 
-  // Register: Class Diagram
   pi.registerCommand('class', {
-    description: 'Create D2 class diagram (format: "Class:field1,type1|Class2:field1,field2")',
-    handler: async (args: string, ctx: PiContext) => {
-      const d2Code = generateClassFromInput(args);
-      const output = wrapInCodeBlock(d2Code, 'd2');
-      ctx.ui.notify(output, 'info');
-    },
+    description: 'Create D2 class diagram (format: "Class:field:type|Class2:field:type")',
+    handler: (args, ctx) =>
+      Promise.resolve(handleDiagramCommand(args, ctx, () => generateClassFromInput(args))),
   });
 
-  // Register: Mindmap
   pi.registerCommand('mindmap', {
     description: 'Create D2 mindmap (format: "Root,Child1,Child2,Child3")',
-    handler: async (args: string, ctx: PiContext) => {
-      const d2Code = generateMindmapFromInput(args);
-      const output = wrapInCodeBlock(d2Code, 'd2');
-      ctx.ui.notify(output, 'info');
-    },
+    handler: (args, ctx) =>
+      Promise.resolve(handleDiagramCommand(args, ctx, () => generateMindmapFromInput(args))),
   });
 
-  // Event: Show help on load
-  pi.on('session_start', (..._args: unknown[]) => {
-    console.log(
-      '📊 Visual Diagrams (D2) ready! Try: /flowchart, /sequence, /class, /mindmap'
+  pi.on('session_start', (_event, ctx) => {
+    ctx.ui.notify(
+      'Visual Diagrams ready. Try /flowchart, /sequence, /class, or /mindmap.',
+      'info'
     );
   });
 }
 
-/**
- * Wrap content in markdown code block
- * @param content - The content to wrap
- * @param language - The language identifier
- * @returns Formatted string with code block
- */
 function wrapInCodeBlock(content: string, language: string): string {
   return `\`\`\`${language}\n${content}\n\`\`\``;
+}
+
+function handleDiagramCommand(
+  args: string,
+  ctx: ExtensionCommandContext,
+  render: () => string
+): void {
+  if (!args.trim()) {
+    ctx.ui.notify('Usage: provide diagram input after the command.', 'warning');
+    return;
+  }
+
+  try {
+    const output = wrapInCodeBlock(render(), 'd2');
+    ctx.ui.notify(output, 'info');
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    console.error('[pi-visual-diagrams] failed to generate diagram', error);
+    ctx.ui.notify(`Failed to generate diagram: ${message}`, 'error');
+  }
 }
 
 // Re-export generators for advanced usage

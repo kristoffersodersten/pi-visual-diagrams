@@ -1,24 +1,33 @@
 {
   "name": "pi-visual-diagrams",
   "version": "2.0.0",
-  "description": "Generate D2 diagrams directly in pi conversations",
+  "description": "Pi package that generates D2 diagrams from slash commands",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
   "files": [
     "dist/",
-    "src/",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "build": "tsc",
+    "lint": "eslint .",
+    "test": "vitest run",
     "prepublishOnly": "npm run build",
     "dev": "tsc --watch"
   },
   "keywords": [
+    "pi-package",
     "pi",
-    "extension",
+    "plugin",
     "diagrams",
     "d2",
     "visualization",
@@ -27,31 +36,35 @@
     "class-diagrams",
     "mindmap"
   ],
-  "author": "Your Name",
+  "author": "Kristoffer Södersten",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/pi-visual-diagrams"
+    "url": "https://github.com/kristoffersodersten/pi-visual-diagrams"
   },
-  "homepage": "https://github.com/yourusername/pi-visual-diagrams#readme",
+  "homepage": "https://github.com/kristoffersodersten/pi-visual-diagrams#readme",
   "bugs": {
-    "url": "https://github.com/yourusername/pi-visual-diagrams/issues"
+    "url": "https://github.com/kristoffersodersten/pi-visual-diagrams/issues"
   },
+  "packageManager": "pnpm@10.33.0",
   "peerDependencies": {
-    "@mariozechner/pi-coding-agent": ">=0.60.0"
+    "@mariozechner/pi-coding-agent": "*"
   },
   "devDependencies": {
-    "typescript": "^5.0.0"
+    "@eslint/js": "^9.24.0",
+    "@types/node": "^22.14.1",
+    "eslint": "^9.24.0",
+    "globals": "^16.0.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.29.0",
+    "vitest": "^3.1.1"
   },
   "engines": {
     "node": ">=18.0.0"
   },
-  "pi-extension": {
-    "name": "Visual Diagrams",
-    "description": "D2 diagram generator for pi - create flowcharts, sequence diagrams, class diagrams, and mindmaps",
-    "author": "Community",
-    "version": "2.0.0",
-    "tags": ["visualization", "diagrams", "d2", "flowcharts", "sequence"],
-    "icon": "📊"
+  "pi": {
+    "extensions": [
+      "./dist/index.js"
+    ]
   }
 }
