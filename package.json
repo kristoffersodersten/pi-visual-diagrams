@@ -1,6 +1,6 @@
 {
   "name": "pi-visual-diagrams",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Generate D2 diagrams directly in pi conversations",
   "type": "module",
   "main": "dist/index.js",
@@ -50,7 +50,7 @@
     "name": "Visual Diagrams",
     "description": "D2 diagram generator for pi - create flowcharts, sequence diagrams, class diagrams, and mindmaps",
     "author": "Community",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "tags": ["visualization", "diagrams", "d2", "flowcharts", "sequence"],
     "icon": "📊"
   }
